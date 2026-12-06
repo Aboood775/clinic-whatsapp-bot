@@ -5,9 +5,7 @@ Patients write in Egyptian Arabic or English. The bot answers from the clinic's 
 reschedules and cancels visits, sends reminders, and passes the chat to reception when needed. Reception
 works from a small web dashboard.
 
-> بالعربي: بوت واتساب لعيادة بيرد على أسئلة المرضى بالعامية المصرية، وبيحجز ويلغي ويغيّر المواعيد
-> (مواعيد محددة أو نظام الدور)، وبيبعت تذكيرات، وبيوجّه الحالات الطارئة لـ 123، ومش بيدي نصايح طبية.
-> الاستقبال بيتابع الحجوزات والدور والمحادثات من لوحة تحكم.
+.
 
 ## Screenshots
 
