@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon, phone %}
+{% block title %}محادثات واتساب{% endblock %}
+{% block crumb %}محادثات واتساب{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>محادثات واتساب</h1>
+    <p>كل محادثات المرضى مع العيادة. تقدر تستلم أي محادثة وترد بنفسك.</p>
+  </div>
+  <form method="get" class="form-row">
+    <div class="field"><label for="q">بحث</label><input id="q" name="q" value="{{ q }}" placeholder="رقم أو اسم"></div>
+    <div class="field"><label for="state">الحالة</label><select id="state" name="state">
+      <option value="">الكل</option>
+      <option value="human" {{ 'selected' if state == 'human' }}>مع الاستقبال</option>
+      <option value="bot" {{ 'selected' if state == 'bot' }}>رد آلي</option></select></div>
+    <button class="btn">{{ icon('search') }} بحث</button>
+  </form>
+</div>
+
+<div class="card">
+  <div class="card-body flush">
+    <table>
+      <thead><tr><th>المريض</th><th>القناة</th><th>الحالة</th><th>اللغة</th><th>آخر رسالة</th><th></th></tr></thead>
+      <tbody>
+      {% for c in convs %}
+      <tr>
+        <td><b>{{ c.display_name or phone(c.phone) }}</b>{% if c.display_name %}<span class="sub ltr" style="text-align:right">{{ phone(c.phone) }}</span>{% endif %}</td>
+        <td>{{ {'whatsapp': 'واتساب', 'telegram': 'تليجرام', 'console': 'تجربة'}.get(c.channel, c.channel) }}</td>
+        <td>
+          {% if c.id in emergency_ids %}<span class="status emergency">طوارئ</span>{% endif %}
+          {% if c.state == 'human' %}<span class="status human">{{ 'في انتظار رد' if c.id in open_ids else 'مع الاستقبال' }}</span>
+          {% else %}<span class="status bot">رد آلي</span>{% endif %}
+        </td>
+        <td>{{ 'إنجليزي' if c.language == 'en' else 'عربي' }}</td>
+        <td class="muted num">{{ c.last_message_at | local('%d/%m/%Y %H:%M') }}</td>
+        <td class="actions"><a class="btn sm" href="/admin/conversations/{{ c.id }}">فتح</a></td>
+      </tr>
+      {% else %}
+      <tr><td colspan="6" class="empty">لا توجد محادثات</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

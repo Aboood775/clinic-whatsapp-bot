@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon, phone %}
+{% block title %}محادثة{% endblock %}
+{% block crumb %}<a href="/admin/conversations">محادثات واتساب</a> / {{ conv.display_name or phone(conv.phone) }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>{{ conv.display_name or phone(conv.phone) }}</h1>
+    {% if conv.display_name %}<p class="ltr" style="text-align:right">{{ phone(conv.phone) }}</p>{% endif %}
+  </div>
+  <div class="form-row">
+    {% if conv.state == 'human' %}
+      <span class="status human">مع الاستقبال، الرد الآلي متوقف</span>
+      <form class="inline" method="post" action="/admin/conversations/{{ conv.id }}/release"><input type="hidden" name="csrf_token" value="{{ csrf }}"><button class="btn primary">إرجاع للرد الآلي</button></form>
+    {% else %}
+      <span class="status bot">الرد الآلي شغال</span>
+      <form class="inline" method="post" action="/admin/conversations/{{ conv.id }}/takeover"><input type="hidden" name="csrf_token" value="{{ csrf }}"><button class="btn">استلام المحادثة</button></form>
+    {% endif %}
+  </div>
+</div>
+
+<div class="grid cols-2">
+  <div class="card">
+    <div class="chat" id="chat" hx-get="/admin/conversations/{{ conv.id }}/messages" hx-trigger="every 5s" hx-swap="innerHTML">
+      {% include "_messages.html" %}
+    </div>
+    <form method="post" action="/admin/conversations/{{ conv.id }}/send" class="composer">
+      <input type="hidden" name="csrf_token" value="{{ csrf }}">
+      <textarea name="text" rows="2" placeholder="اكتب ردك للمريض... (الرد من هنا بيوقف الرد الآلي لحد ما ترجعه)" required></textarea>
+      <button class="btn primary">{{ icon('send') }} إرسال</button>
+    </form>
+  </div>
+
+  <div>
+    <div class="card">
+      <div class="card-head"><h2>حجوزات الرقم ده</h2></div>
+      <div class="card-body flush">
+        <table>
+          <tbody>
+          {% for a in appts %}
+          <tr>
+            <td><b>{{ a.patient.name }}</b><span class="sub">{{ a.doctor.name }}</span></td>
+            <td class="small"><span class="num">{{ a.date }}</span><span class="sub">{% if a.queue_entry %}دور {{ a.queue_entry.number }}{% else %}<span class="time">{{ fmt_time(a.start_time) }}</span>{% endif %}</span></td>
+            <td><span class="status {{ a.status }}">{{ STATUS_AR[a.status] }}</span></td>
+          </tr>
+          {% else %}
+          <tr><td class="empty">لا توجد حجوزات</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>سجل التحويلات</h2></div>
+      <div class="card-body">
+        {% set reasons = {'emergency': 'طوارئ', 'patient_request': 'طلب المريض', 'unsure': 'الرد الآلي محتاج مساعدة', 'staff_takeover': 'استلام من الاستقبال', 'complaint': 'شكوى', 'billing': 'حسابات', 'other': 'أخرى'} %}
+        {% for h in handoffs %}
+        <div style="padding:8px 0;border-bottom:1px solid var(--line-2)">
+          <div><span class="status {{ 'emergency' if h.reason == 'emergency' else ('open' if h.status == 'open' else 'done') }}">{{ reasons.get(h.reason, h.reason) }}</span>
+            <span class="muted small num">{{ h.created_at | local('%d/%m %H:%M') }}</span></div>
+          {% if h.note %}<div class="small" style="margin-top:4px">{{ h.note[:200] }}</div>{% endif %}
+          {% if h.status != 'open' %}<div class="muted small">اتقفل بواسطة {{ h.resolved_by }}</div>{% endif %}
+        </div>
+        {% else %}
+        <div class="muted small">لا يوجد</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+  document.addEventListener("htmx:afterSwap", function (e) { if (e.target.id === "chat") e.target.scrollTop = e.target.scrollHeight; });
+  window.addEventListener("load", function () { var c = document.getElementById("chat"); if (c) c.scrollTop = c.scrollHeight; });
+</script>
+{% endblock %}

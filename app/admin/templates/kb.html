@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}معلومات العيادة{% endblock %}
+{% block crumb %}معلومات العيادة{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>معلومات العيادة</h1>
+    <p>الرد الآلي بيجاوب أسئلة المرضى من الملفات دي بس. اكتب كل موضوع تحت عنوان يبدأ بـ ## واحفظ.</p>
+  </div>
+</div>
+{% if msg %}<div class="notice ok">{{ msg }}</div>{% endif %}
+
+<div class="kb">
+  <div class="card">
+    <div class="card-head"><h2>الملفات</h2></div>
+    <div class="file-list">
+      {% for f in files %}<a href="?file={{ f }}" class="{{ 'active' if f == current }}">{{ f }} {{ icon('file') }}</a>{% endfor %}
+    </div>
+  </div>
+  <div class="card">
+    <form method="post" action="/admin/kb">
+      <input type="hidden" name="csrf_token" value="{{ csrf }}">
+      <div class="card-head">
+        <div class="field" style="min-width:260px">
+          <label for="fn">اسم الملف</label>
+          <input id="fn" name="filename" value="{{ current or 'new_topic.md' }}" dir="ltr">
+        </div>
+        <button class="btn primary">حفظ وتحديث</button>
+      </div>
+      <div class="card-body">
+        <textarea class="editor" name="content" rows="26" dir="rtl">{{ content }}</textarea>
+        <p class="muted small" style="margin:8px 0 0">اسم الملف بالإنجليزي (حروف وأرقام و - و _). لو كتبت اسم جديد هيتعمل ملف جديد. بعد الحفظ الرد الآلي بيستخدم المعلومات الجديدة على طول.</p>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

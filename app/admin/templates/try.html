@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon, logo, phone as fmt_phone %}
+{% block title %}تجربة الرد الآلي{% endblock %}
+{% block crumb %}تجربة الرد الآلي{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>تجربة الرد الآلي</h1>
+    <p>اكتب كأنك مريض بيبعت للعيادة على واتساب، وشوف البوت هيرد إزاي. الحجوزات اللي تتعمل هنا بتتسجل فعلًا.</p>
+  </div>
+  <form method="post" action="/admin/try/reset">
+    <input type="hidden" name="csrf_token" value="{{ csrf }}">
+    <button class="btn">{{ icon('plus') }} محادثة جديدة</button>
+  </form>
+</div>
+
+{% if llm == 'fake' %}
+<div class="notice err">الرد الآلي شغال دلوقتي بوضع تجريبي من غير ذكاء اصطناعي، فالردود العادية ثابتة. الطوارئ ورسالة الـ 123 شغالين عادي. عشان يرد بجد ببلاش: هات مفتاح مجاني من console.groq.com وحطه في ملف .env في GROQ_API_KEY، وغيّر LLM_PROVIDER لـ groq.</div>
+{% endif %}
+
+<div class="try-wrap">
+  <div class="wa">
+    <div class="wa-head">
+      <div class="wa-avatar">{{ logo() }}</div>
+      <div>
+        <b>{{ clinic().name }}</b>
+        <span id="waStatus">متصل الآن</span>
+      </div>
+    </div>
+    <div class="wa-body" id="tryChat">{% include "_try_messages.html" %}</div>
+    <form class="wa-input" id="tryForm" hx-post="/admin/try/send" hx-target="#tryChat" hx-swap="innerHTML"
+          hx-indicator="#waTyping" hx-disabled-elt="find button">
+      <input type="hidden" name="csrf_token" value="{{ csrf }}">
+      <input name="text" id="tryText" autocomplete="off" placeholder="اكتب رسالة" required>
+      <button class="wa-send" title="إرسال">{{ icon('send') }}</button>
+    </form>
+    <div class="wa-typing" id="waTyping">الرد الآلي بيكتب...</div>
+  </div>
+
+  <div>
+    <div class="card">
+      <div class="card-head"><h2>جرّب الأسئلة دي</h2></div>
+      <div class="card-body chips">
+        {% for s in suggestions %}<button type="button" class="chip" data-q="{{ s }}">{{ s }}</button>{% endfor %}
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>إزاي بيشتغل؟</h2></div>
+      <div class="card-body small" style="color:var(--ink-2)">
+        <p style="margin-top:0">الرسالة بتعدي على نفس الخطوات اللي بتعدي عليها رسالة واتساب حقيقية: كشف الطوارئ الأول، وبعدين الرد الآلي بيستخدم أدوات زي البحث في معلومات العيادة والحجز.</p>
+        <p style="margin-bottom:0">الأسماء الصغيرة اللي تحت كل رد هي الأدوات اللي استخدمها. رقم المريض التجريبي: <span class="ltr">{{ fmt_phone(phone) }}</span>، والمحادثة بتظهر كمان في صفحة محادثات واتساب.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  (function () {
+    var chat = document.getElementById("tryChat");
+    var form = document.getElementById("tryForm");
+    var input = document.getElementById("tryText");
+    function scroll() { chat.scrollTop = chat.scrollHeight; }
+    scroll();
+    form.addEventListener("htmx:beforeRequest", function () {
+      var t = input.value.trim();
+      if (!t) return;
+      var b = document.createElement("div");
+      b.className = "wa-msg me pending";
+      b.textContent = t;
+      var empty = chat.querySelector(".wa-empty");
+      if (empty) empty.remove();
+      chat.appendChild(b);
+      scroll();
+    });
+    form.addEventListener("htmx:afterRequest", function () { input.value = ""; input.focus(); });
+    document.body.addEventListener("htmx:afterSwap", function (e) { if (e.target.id === "tryChat") scroll(); });
+    document.querySelectorAll(".chip").forEach(function (c) {
+      c.addEventListener("click", function () { input.value = c.dataset.q; htmx.trigger(form, "submit"); });
+    });
+  })();
+</script>
+{% endblock %}

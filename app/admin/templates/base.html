@@ -1,0 +1,75 @@
+{% from "_icons.html" import icon, logo %}<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <script>try { if (localStorage.getItem("theme") === "light") document.documentElement.setAttribute("data-theme", "light"); } catch (e) {}</script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}لوحة الاستقبال{% endblock %} | {{ clinic().name }}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/admin/static/admin.css?v=4">
+  <script src="https://unpkg.com/htmx.org@1.9.12" defer></script>
+</head>
+<body hx-headers='{"X-CSRF-Token": "{{ csrf }}"}'>
+{% if user %}
+{% set p = request.url.path %}
+<div class="shell">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="mark">{{ logo() }}</div>
+      <div><div class="name">{{ clinic().name }}</div><div class="sub">نظام الاستقبال</div></div>
+    </div>
+    <nav class="nav">
+      <div class="label">العمل اليومي</div>
+      <a href="/admin" class="{{ 'active' if p == '/admin' }}">{{ icon('home') }} الرئيسية</a>
+      <a href="/admin/appointments" class="{{ 'active' if p.startswith('/admin/appointments') }}">{{ icon('calendar') }} الحجوزات والدور</a>
+      <a href="/admin/conversations" class="{{ 'active' if p.startswith('/admin/conversations') }}">{{ icon('chat') }} محادثات واتساب</a>
+      <a href="/admin/try" class="{{ 'active' if p.startswith('/admin/try') }}">{{ icon('bot') }} تجربة الرد الآلي</a>
+      <div class="label">الإعدادات</div>
+      <a href="/admin/doctors" class="{{ 'active' if p.startswith('/admin/doctors') }}">{{ icon('doctor') }} الأطباء والمواعيد</a>
+      <a href="/admin/kb" class="{{ 'active' if p.startswith('/admin/kb') }}">{{ icon('book') }} معلومات العيادة</a>
+    </nav>
+    <div class="foot">
+      <div class="avatar">{{ user[:1] | upper }}</div>
+      <div class="who"><b>{{ user }}</b><span>موظف استقبال</span></div>
+      <a class="icon-btn danger" href="/admin/logout" title="تسجيل الخروج">{{ icon('logout') }}</a>
+    </div>
+  </aside>
+  <div class="main">
+    <header class="topbar">
+      <div class="crumb">{{ clinic().name }} / {% block crumb %}لوحة الاستقبال{% endblock %}</div>
+      <div class="right">
+        <div class="today">{{ icon('clock') }} <span id="today"></span></div>
+        <button type="button" class="icon-btn theme-btn" id="themeBtn" title="تغيير المظهر"><span class="moon">{{ icon('moon') }}</span><span class="sun">{{ icon('sun') }}</span></button>
+      </div>
+    </header>
+    <main class="content">
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+<script>
+  (function () {
+    var el = document.getElementById("today");
+    if (!el) return;
+    try {
+      el.textContent = new Intl.DateTimeFormat("ar-EG", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Cairo" }).format(new Date());
+    } catch (e) {}
+  })();
+  (function () {
+    var b = document.getElementById("themeBtn");
+    if (!b) return;
+    b.addEventListener("click", function () {
+      var light = document.documentElement.getAttribute("data-theme") === "light";
+      if (light) document.documentElement.removeAttribute("data-theme");
+      else document.documentElement.setAttribute("data-theme", "light");
+      try { localStorage.setItem("theme", light ? "dark" : "light"); } catch (e) {}
+    });
+  })();
+</script>
+{% else %}
+{% block bare %}{% endblock %}
+{% endif %}
+</body>
+</html>

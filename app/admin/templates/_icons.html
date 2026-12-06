@@ -1,0 +1,35 @@
+{% macro icon(name) -%}
+<svg class="i" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+{%- if name == 'home' %}<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/><path d="M10 20v-6h4v6"/>
+{%- elif name == 'calendar' %}<rect x="3" y="4.5" width="18" height="16" rx="2"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/>
+{%- elif name == 'chat' %}<path d="M20 5H4v11h5l4 4v-4h7z"/>
+{%- elif name == 'doctor' %}<path d="M6 3v6a4 4 0 0 0 8 0V3"/><path d="M10 13v2.5a5 5 0 0 0 10 0V14"/><circle cx="20" cy="12" r="2"/>
+{%- elif name == 'book' %}<path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z"/><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19"/>
+{%- elif name == 'logout' %}<path d="M10 4H5v16h5"/><path d="M15 8l4 4-4 4M19 12H9"/>
+{%- elif name == 'alert' %}<path d="M12 3.5 2.5 20h19z"/><path d="M12 10v4M12 17.2v.1"/>
+{%- elif name == 'clock' %}<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>
+{%- elif name == 'plus' %}<path d="M12 5v14M5 12h14"/>
+{%- elif name == 'search' %}<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>
+{%- elif name == 'send' %}<path d="M20 4 4 11l6 2 2 6z"/><path d="m10 13 4-4"/>
+{%- elif name == 'check' %}<path d="m5 12.5 4.5 4.5L19 7.5"/>
+{%- elif name == 'x' %}<path d="M6 6l12 12M18 6 6 18"/>
+{%- elif name == 'user' %}<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>
+{%- elif name == 'file' %}<path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4"/>
+{%- elif name == 'sun' %}<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/>
+{%- elif name == 'moon' %}<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>
+{%- elif name == 'bot' %}<rect x="4" y="7" width="16" height="12" rx="3"/><path d="M12 7V4M9 12.5v1M15 12.5v1M2 13h2M20 13h2"/>
+{%- elif name == 'calendar-check' %}<rect x="3" y="4.5" width="18" height="16" rx="2"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/><path d="m9 15 2 2 4-4"/>
+{%- elif name == 'user-x' %}<circle cx="10" cy="8" r="4"/><path d="M3 21a7 7 0 0 1 12-4.9"/><path d="m16.5 15.5 4 4M20.5 15.5l-4 4"/>
+{%- elif name == 'shield' %}<path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.3 7.5 9.5 4.3-1.2 7.5-4.9 7.5-9.5V6z"/><path d="m9 12 2 2 4-4"/>
+{%- elif name == 'phone' %}<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a1 1 0 0 1-1 1A16 16 0 0 1 4 5a1 1 0 0 1 1-1z"/>
+{%- endif -%}
+</svg>
+{%- endmacro %}
+
+{% macro logo() -%}
+<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9.5 4h5v5.5H20v5h-5.5V20h-5v-5.5H4v-5h5.5z"/></svg>
+{%- endmacro %}
+
+{% macro phone(p) -%}
+{%- if p and p.startswith('20') and p|length == 12 -%}0{{ p[2:] }}{%- elif p and p.startswith('tg:') -%}تليجرام {{ p[3:] }}{%- else -%}{{ p }}{%- endif -%}
+{%- endmacro %}

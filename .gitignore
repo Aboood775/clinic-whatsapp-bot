@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.env
+data/
+*.db
+*.sqlite3
+.idea/
+.vscode/
+
+# local tooling / build output
+.claude/
+*.egg-info/

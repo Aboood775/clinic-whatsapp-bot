@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% from "_icons.html" import logo, icon %}
+{% block title %}تسجيل الدخول{% endblock %}
+{% block bare %}
+<div class="login-wrap">
+  <div class="login-side">
+    <div class="brand">
+      <div class="mark">{{ logo() }}</div>
+      <div><div class="name">{{ clinic().name }}</div><div class="sub">{{ clinic().name_en }}</div></div>
+    </div>
+    <div>
+      <h2>نظام الاستقبال والحجوزات</h2>
+      <p>متابعة حجوزات اليوم والدور، والرد على رسائل المرضى على واتساب، وإدارة مواعيد الأطباء.</p>
+      <div class="points">
+        <div>{{ icon('calendar-check') }} الحجز بالمواعيد أو بنظام الدور</div>
+        <div>{{ icon('chat') }} رد آلي على واتساب على مدار اليوم</div>
+        <div>{{ icon('shield') }} تنبيه فوري للاستقبال في حالات الطوارئ</div>
+      </div>
+    </div>
+    <div class="addr">{{ clinic().address }}</div>
+  </div>
+  <div class="login-form">
+    <form method="post" action="/admin/login">
+      <div>
+        <h1>تسجيل الدخول</h1>
+        <p class="muted" style="margin:4px 0 0">ادخل بحساب الاستقبال</p>
+      </div>
+      {% if error %}<div class="notice err">{{ error }}</div>{% endif %}
+      <input type="hidden" name="csrf_token" value="{{ csrf }}">
+      <div class="field">
+        <label for="username">اسم المستخدم</label>
+        <input id="username" name="username" autocomplete="username" required autofocus>
+      </div>
+      <div class="field">
+        <label for="password">كلمة المرور</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" required>
+      </div>
+      <button class="btn primary">دخول</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,49 @@
+# One command:  docker compose up --build
+# With a public HTTPS tunnel for the WhatsApp webhook:  docker compose --profile tunnel up --build
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: clinic
+      POSTGRES_PASSWORD: clinic
+      POSTGRES_DB: clinic
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U clinic -d clinic"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  app:
+    build: .
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://clinic:clinic@db:5432/clinic
+      CHROMA_DIR: /app/data/chroma
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - appdata:/app/data                      # vector index + embedding model cache
+      - ./knowledge_base:/app/knowledge_base   # edited from the dashboard, kept on the host
+      - ./config:/app/config:ro
+    restart: unless-stopped
+
+  ngrok:
+    image: ngrok/ngrok:3
+    profiles: ["tunnel"]
+    command: http app:8000 --log stdout
+    environment:
+      NGROK_AUTHTOKEN: ${NGROK_AUTHTOKEN:-}
+    ports:
+      - "4040:4040"   # inspect the public URL at http://localhost:4040
+    depends_on:
+      - app
+
+volumes:
+  pgdata:
+  appdata:

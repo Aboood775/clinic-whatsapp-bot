@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}الحجوزات والدور{% endblock %}
+{% block crumb %}الحجوزات والدور{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>الحجوزات والدور</h1>
+    <p>{{ WEEKDAY_AR[day.weekday()] }} {{ day.day }}/{{ day.month }}/{{ day.year }}</p>
+  </div>
+  <form method="get" class="form-row">
+    <input type="hidden" name="doctor_id" value="{{ doc.id if doc }}">
+    <div class="field"><label for="day">اليوم</label><input id="day" type="date" name="day" value="{{ day.isoformat() }}"></div>
+    <button class="btn">عرض</button>
+  </form>
+</div>
+
+{% set msg = request.query_params.get('msg') %}
+{% if msg %}<div class="notice {{ 'ok' if msg == 'ok' else 'err' }}">{{ 'تم تسجيل الحجز.' if msg == 'ok' else msg }}</div>{% endif %}
+
+<nav class="seg">
+  {% for d in doctors %}
+  <a href="?day={{ day.isoformat() }}&doctor_id={{ d.id }}" class="{{ 'active' if doc and d.id == doc.id }}">{{ d.name }}<span class="sub">{{ d.specialty }}</span></a>
+  {% endfor %}
+</nav>
+
+{% if doc %}
+<div class="card">
+  <div class="card-head">
+    <div>
+      <h2>{{ doc.name }}</h2>
+      <span class="meta">{{ 'نظام الدور' if doc.booking_mode == 'queue' else 'مواعيد محددة كل ' ~ doc.slot_minutes ~ ' دقيقة' }}</span>
+    </div>
+    <div class="meta">
+      {% if absent %}<span class="status cancelled">الطبيب معتذر{{ ': ' ~ absent.reason if absent.reason }}</span>
+      {% elif avail and avail.open %}
+        {% if doc.booking_mode == 'queue' %}متبقي {{ avail.remaining }} من {{ avail.capacity }} · الرقم التالي {{ avail.next_queue_number }}
+        {% else %}{{ avail.slots | length }} ميعاد متاح{% endif %}
+      {% else %}لا يوجد حجز متاح في اليوم ده{% endif %}
+    </div>
+  </div>
+  <div class="card-body flush">
+    <table>
+      <thead><tr><th>{{ 'رقم الدور' if doc.booking_mode == 'queue' else 'الساعة' }}</th><th>المريض</th><th>نوع الزيارة</th><th>السعر</th><th>الحضور المتوقع</th><th>الحالة</th><th></th></tr></thead>
+      <tbody>
+      {% for a in appts %}{% include "_appt_row.html" %}{% else %}
+      <tr><td colspan="7" class="empty">لا توجد حجوزات في اليوم ده</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-head"><h2>حجز جديد من الاستقبال</h2><span class="meta">للحجز بالتليفون أو للمرضى الموجودين في العيادة</span></div>
+  <div class="card-body">
+    <form method="post" action="/admin/appointments/new" class="form-row">
+      <input type="hidden" name="csrf_token" value="{{ csrf }}">
+      <input type="hidden" name="doctor_id" value="{{ doc.id }}">
+      <input type="hidden" name="day" value="{{ day.isoformat() }}">
+      <div class="field grow"><label for="pn">اسم المريض</label><input id="pn" name="patient_name" required></div>
+      <div class="field" style="flex:0 1 90px"><label for="age">السن</label><input id="age" name="age" type="number" min="0" max="120"></div>
+      <div class="field"><label for="ph">رقم الموبايل</label><input id="ph" name="phone" required dir="ltr" placeholder="01xxxxxxxxx"></div>
+      {% if doc.booking_mode == 'slots' %}
+      <div class="field"><label for="st">الساعة</label>
+        <select id="st" name="start" required>
+          {% for t in (avail.slots if avail and avail.slots else []) %}<option value="{{ t.strftime('%H:%M') }}">{{ fmt_time(t) }}</option>{% endfor %}
+        </select></div>
+      {% endif %}
+      <div class="field"><label for="vt">نوع الزيارة</label><select id="vt" name="visit_type"><option value="new">كشف</option><option value="follow_up">إعادة</option><option value="consultation">استشارة</option></select></div>
+      <button class="btn primary">{{ icon('plus') }} حجز</button>
+    </form>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

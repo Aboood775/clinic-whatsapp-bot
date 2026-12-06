@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}الأطباء والمواعيد{% endblock %}
+{% block crumb %}الأطباء والمواعيد{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>الأطباء والمواعيد</h1>
+    <p>الأسعار ونظام الحجز ومواعيد العيادة الأسبوعية والإجازات</p>
+  </div>
+</div>
+{% if msg %}<div class="notice ok">{{ msg }}</div>{% endif %}
+
+<div class="card">
+  <div class="card-head"><h2>الإجازات والاعتذارات القادمة</h2><span class="meta">الحجوزات في الأيام دي بتتلغي والمرضى بيتبلغوا على واتساب</span></div>
+  <div class="card-body flush">
+    <table>
+      <thead><tr><th>الطبيب</th><th>من</th><th>إلى</th><th>السبب</th><th>إبلاغ المرضى</th><th></th></tr></thead>
+      <tbody>
+      {% for ab in absences %}
+      <tr>
+        <td><b>{{ ab.doctor.name }}</b></td>
+        <td class="num">{{ ab.date_from }}</td>
+        <td class="num">{{ ab.date_to }}</td>
+        <td>{{ ab.reason or '-' }}</td>
+        <td>{% if ab.processed_at %}<span class="status done">تم</span>{% else %}<span class="status open">جاري</span>{% endif %}</td>
+        <td class="actions"><form class="inline" method="post" action="/admin/absences/{{ ab.id }}/delete"><input type="hidden" name="csrf_token" value="{{ csrf }}"><button class="btn sm danger">حذف</button></form></td>
+      </tr>
+      {% else %}
+      <tr><td colspan="6" class="empty">لا توجد إجازات مسجلة</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% for d in doctors %}
+<div class="card">
+  <div class="card-head">
+    <div class="doc-head">
+      <div class="avatar">{{ d.name.replace('د. ', '')[:1] }}</div>
+      <div class="t"><b>{{ d.name }}</b><span>{{ d.title or d.specialty }}</span></div>
+    </div>
+    <div>
+      <span class="status {{ 'bot' if d.active else 'cancelled' }}">{{ 'يستقبل حجوزات' if d.active else 'موقوف' }}</span>
+      <span class="tag">{{ 'نظام الدور' if d.booking_mode == 'queue' else 'مواعيد محددة' }}</span>
+    </div>
+  </div>
+  <div class="card-body">
+    <p class="section-title">البيانات والأسعار</p>
+    <form method="post" action="/admin/doctors/{{ d.id }}" class="form-grid">
+      <input type="hidden" name="csrf_token" value="{{ csrf }}">
+      <div class="field"><label>الاسم</label><input name="name" value="{{ d.name }}"></div>
+      <div class="field"><label>التخصص</label><input name="specialty" value="{{ d.specialty }}"></div>
+      <div class="field"><label>نظام الحجز</label>
+        <select name="booking_mode"><option value="slots" {{ 'selected' if d.booking_mode == 'slots' }}>مواعيد محددة</option><option value="queue" {{ 'selected' if d.booking_mode == 'queue' }}>نظام الدور</option></select></div>
+      <div class="field"><label>مدة الميعاد (دقيقة)</label><input name="slot_minutes" type="number" value="{{ d.slot_minutes }}"></div>
+      <div class="field"><label>متوسط الكشف (دقيقة)</label><input name="avg_minutes_per_patient" type="number" value="{{ d.avg_minutes_per_patient }}"></div>
+      <div class="field"><label>سعر الكشف</label><input name="price_new" type="number" value="{{ d.price_new }}"></div>
+      <div class="field"><label>سعر الإعادة</label><input name="price_follow_up" type="number" value="{{ d.price_follow_up }}"></div>
+      <div class="field"><label>سعر الاستشارة</label><input name="price_consultation" type="number" value="{{ d.price_consultation }}"></div>
+      <div class="field"><label>مدة الإعادة (يوم)</label><input name="follow_up_window_days" type="number" value="{{ d.follow_up_window_days }}"></div>
+      <label class="check"><input type="checkbox" name="active" value="1" {{ 'checked' if d.active }}> يستقبل حجوزات</label>
+      <div><button class="btn primary">حفظ التعديلات</button></div>
+    </form>
+
+    <div class="divider"></div>
+
+    <div class="grid cols-2-even">
+      <div>
+        <p class="section-title">المواعيد الأسبوعية</p>
+        <table>
+          <tbody>
+          {% for s in d.schedules %}
+          <tr>
+            <td><b>{{ WEEKDAY_AR[s.weekday] }}</b></td>
+            <td><span class="time">{{ fmt_time(s.start_time) }}</span> إلى <span class="time">{{ fmt_time(s.end_time) }}</span></td>
+            <td class="muted small">{{ ('حد أقصى ' ~ s.max_patients ~ ' مريض') if s.max_patients else '' }}</td>
+            <td class="actions"><form class="inline" method="post" action="/admin/schedules/{{ s.id }}/delete"><input type="hidden" name="csrf_token" value="{{ csrf }}"><button class="btn sm danger" onclick="return confirm('حذف الميعاد ده؟')">حذف</button></form></td>
+          </tr>
+          {% else %}
+          <tr><td class="empty">لا توجد مواعيد</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+        <form method="post" action="/admin/doctors/{{ d.id }}/schedules" class="form-row" style="margin-top:12px">
+          <input type="hidden" name="csrf_token" value="{{ csrf }}">
+          <div class="field"><label>اليوم</label><select name="weekday">{% for i in [5,6,0,1,2,3,4] %}<option value="{{ i }}">{{ WEEKDAY_AR[i] }}</option>{% endfor %}</select></div>
+          <div class="field"><label>من</label><input type="time" name="start" required></div>
+          <div class="field"><label>إلى</label><input type="time" name="end" required></div>
+          {% if d.booking_mode == 'queue' %}<div class="field"><label>حد أقصى</label><input type="number" name="max_patients"></div>{% endif %}
+          <button class="btn">{{ icon('plus') }} إضافة</button>
+        </form>
+      </div>
+      <div>
+        <p class="section-title">تسجيل إجازة أو اعتذار</p>
+        <form method="post" action="/admin/doctors/{{ d.id }}/absences" class="form-grid" onsubmit="return confirm('أي حجوزات في الأيام دي هتتلغي والمرضى هيتبلغوا على واتساب. تأكيد؟')">
+          <input type="hidden" name="csrf_token" value="{{ csrf }}">
+          <div class="field"><label>من</label><input type="date" name="date_from" required></div>
+          <div class="field"><label>إلى</label><input type="date" name="date_to"><span class="help">سيبه فاضي لو يوم واحد</span></div>
+          <div class="field" style="grid-column: 1 / -1"><label>السبب</label><input name="reason" placeholder="مثال: سفر لمؤتمر طبي"><span class="help">السبب ده بيتبعت للمرضى في رسالة الاعتذار</span></div>
+          <div><button class="btn danger">تسجيل وإبلاغ المرضى</button></div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endfor %}
+{% endblock %}

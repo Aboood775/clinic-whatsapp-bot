@@ -1,0 +1,17 @@
+{% from "_icons.html" import phone %}<tr id="appt-{{ a.id }}">
+  <td>{% if a.queue_entry %}<span class="qnum">{{ a.queue_entry.number }}</span>{% else %}<span class="time">{{ fmt_time(a.start_time) }}</span>{% endif %}</td>
+  <td><b>{{ a.patient.name }}</b><span class="sub">{% if a.patient.age %}{{ a.patient.age }} سنة · {% endif %}<span class="ltr">{{ phone(a.owner_phone) }}</span></span></td>
+  <td class="nowrap">{{ VISIT_AR[a.visit_type] }}</td>
+  <td class="nowrap"><span class="num">{{ a.price }}</span> ج.م</td>
+  <td>{% if a.queue_entry %}<span class="time">{{ fmt_time(a.queue_entry.estimated_time) }}</span>{% else %}<span class="muted">-</span>{% endif %}</td>
+  <td><span class="status {{ a.status }}">{{ STATUS_AR[a.status] }}</span><span class="tag">{{ 'واتساب' if a.created_via == 'bot' else 'استقبال' }}</span></td>
+  <td class="actions">
+    {% if a.status in ('booked', 'confirmed') %}
+      <button class="btn sm success" hx-post="/admin/appointments/{{ a.id }}/status" hx-vals='{"status":"arrived"}' hx-target="#appt-{{ a.id }}" hx-swap="outerHTML">تسجيل وصول</button>
+      <button class="btn sm" hx-post="/admin/appointments/{{ a.id }}/status" hx-vals='{"status":"no_show"}' hx-target="#appt-{{ a.id }}" hx-swap="outerHTML">لم يحضر</button>
+      <button class="btn sm danger" hx-post="/admin/appointments/{{ a.id }}/status" hx-vals='{"status":"cancelled"}' hx-target="#appt-{{ a.id }}" hx-swap="outerHTML" hx-confirm="إلغاء حجز {{ a.patient.name }}؟">إلغاء</button>
+    {% elif a.status == 'arrived' %}
+      <button class="btn sm primary" hx-post="/admin/appointments/{{ a.id }}/status" hx-vals='{"status":"done"}' hx-target="#appt-{{ a.id }}" hx-swap="outerHTML">إنهاء الكشف</button>
+    {% endif %}
+  </td>
+</tr>

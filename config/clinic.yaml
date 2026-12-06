@@ -1,0 +1,75 @@
+# Clinic settings. `python -m scripts.seed` loads this into the database.
+# After that, doctors and schedules are edited from the dashboard; running
+# the seed again only adds doctors that are missing.
+# The clinic below is sample data.
+clinic:
+  name: "مركز الندى الطبي"
+  name_en: "Al-Nada Medical Center"
+  city: "الزقازيق"
+  address: "شارع الجلاء، الدور التاني فوق صيدلية الحياة، الزقازيق، الشرقية"
+  address_en: "El-Galaa St., 2nd floor above El-Hayah Pharmacy, Zagazig, Sharqia"
+  maps_url: "https://maps.google.com/?q=Zagazig"
+  phone: "+20 55 000 0000"
+  timezone: "Africa/Cairo"
+  emergency_number: "123"
+  currency: "جنيه"
+
+booking:
+  max_days_ahead: 14          # how far ahead a patient can book
+  min_minutes_before_slot: 30 # can't book a slot that starts in less than this
+  cancel_min_hours: 2         # patients can't cancel less than this before the visit
+  reminder_morning_hour: 8    # morning-of reminder time (local)
+  reminder_hours_before: 24   # day-before reminder
+  no_show_mark_hour: 23       # unattended bookings become no-show at this hour
+
+whatsapp_templates:
+  # Must be created & approved in Meta Business Manager (see README).
+  reminder: "appointment_reminder"
+  reminder_language: "ar"
+  clinic_notice: "clinic_notice"
+
+doctors:
+  - key: "internal"
+    name: "د. أحمد عبد الحميد"
+    name_en: "Dr. Ahmed Abdelhamid"
+    specialty: "باطنة"
+    specialty_en: "Internal Medicine"
+    title: "استشاري الباطنة والجهاز الهضمي"
+    booking_mode: "queue"       # queue = نظام الدور ، slots = مواعيد محددة
+    avg_minutes_per_patient: 10
+    prices: { new: 250, follow_up: 0, consultation: 150 }
+    follow_up_window_days: 14   # إعادة مجانية خلال 14 يوم من الكشف
+    schedule:
+      - { day: sat, start: "17:00", end: "21:00", max_patients: 25 }
+      - { day: mon, start: "17:00", end: "21:00", max_patients: 25 }
+      - { day: wed, start: "17:00", end: "21:00", max_patients: 25 }
+
+  - key: "pediatrics"
+    name: "د. منى السيد"
+    name_en: "Dr. Mona Elsayed"
+    specialty: "أطفال"
+    specialty_en: "Pediatrics"
+    title: "أخصائي طب الأطفال وحديثي الولادة"
+    booking_mode: "slots"
+    slot_minutes: 15
+    prices: { new: 300, follow_up: 100, consultation: 200 }
+    follow_up_window_days: 10
+    schedule:
+      - { day: sun, start: "16:00", end: "20:00" }
+      - { day: tue, start: "16:00", end: "20:00" }
+      - { day: thu, start: "16:00", end: "20:00" }
+
+  - key: "dermatology"
+    name: "د. كريم فتحي"
+    name_en: "Dr. Karim Fathy"
+    specialty: "جلدية"
+    specialty_en: "Dermatology"
+    title: "أخصائي الأمراض الجلدية والتجميل"
+    booking_mode: "slots"
+    slot_minutes: 20
+    prices: { new: 350, follow_up: 0, consultation: 200 }
+    follow_up_window_days: 14
+    schedule:
+      - { day: sat, start: "18:00", end: "22:00" }
+      - { day: tue, start: "18:00", end: "22:00" }
+      - { day: thu, start: "12:00", end: "15:00" }

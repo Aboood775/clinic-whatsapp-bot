@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon, phone %}
+{% block title %}الرئيسية{% endblock %}
+{% block crumb %}الرئيسية{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>الرئيسية</h1>
+    <p>ملخص النهارده وآخر 30 يوم</p>
+  </div>
+  <a class="btn primary" href="/admin/appointments">{{ icon('calendar') }} حجوزات النهارده</a>
+</div>
+
+{% set alerts = handoffs | unique(attribute='conversation_id') | list %}
+{% if alerts %}
+<div class="card urgent">
+  <div class="card-head">
+    <h2>محادثات محتاجة رد من الاستقبال</h2>
+    <span class="meta">{{ alerts | length }} محادثة</span>
+  </div>
+  <div class="alert-list">
+    {% for h in alerts %}
+    <div class="alert {{ 'emergency' if h.reason == 'emergency' }}">
+      {% if h.reason == 'emergency' %}<span class="status emergency">طوارئ</span>{% else %}<span class="status open">تحويل</span>{% endif %}
+      <div class="body">
+        <b>{{ h.conversation.display_name or phone(h.conversation.phone) }}</b>{% if h.conversation.display_name %} <span class="muted small ltr">{{ phone(h.conversation.phone) }}</span>{% endif %}
+        <div class="sub">{{ h.note[:140] }}</div>
+      </div>
+      <span class="muted small hide-sm">{{ h.created_at | local }}</span>
+      <a class="btn sm" href="/admin/conversations/{{ h.conversation_id }}">فتح المحادثة</a>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+<div class="grid stats">
+  <div class="stat t-blue">
+    <div class="top"><span class="label">رسائل المرضى</span><span class="ico">{{ icon('chat') }}</span></div>
+    <div class="value">{{ m30.messages_handled }}</div>
+    <div class="hint">في {{ m30.conversations }} محادثة</div>
+  </div>
+  <div class="stat t-teal">
+    <div class="top"><span class="label">اتحلت من غير تدخل موظف</span><span class="ico">{{ icon('bot') }}</span></div>
+    <div class="value">{{ m30.resolved_without_staff_pct if m30.resolved_without_staff_pct is not none else '-' }}<small>%</small></div>
+    <div class="hint">{{ m30.resolved_without_staff }} من {{ m30.conversations }} محادثة</div>
+  </div>
+  <div class="stat t-green">
+    <div class="top"><span class="label">حجوزات جديدة</span><span class="ico">{{ icon('calendar-check') }}</span></div>
+    <div class="value">{{ m30.bookings_made }}</div>
+    <div class="hint">{{ m30.bookings_by_bot }} منها عن طريق واتساب</div>
+  </div>
+  <div class="stat t-amber">
+    <div class="top"><span class="label">نسبة عدم الحضور</span><span class="ico">{{ icon('user-x') }}</span></div>
+    <div class="value">{{ m30.no_show_rate_pct if m30.no_show_rate_pct is not none else '-' }}<small>%</small></div>
+    <div class="hint">{{ m30.no_shows }} غياب من {{ m30.no_shows + m30.visits_attended }} ميعاد</div>
+  </div>
+</div>
+
+<div class="grid cols-2">
+  <div class="card">
+    <div class="card-head">
+      <h2>الرسائل اليومية</h2>
+      <span class="meta">آخر 14 يوم</span>
+    </div>
+    <div class="card-body">
+      <div class="chart">
+        {% for d in m30.daily %}
+        <div class="col" title="{{ d.date }}: {{ d.messages }} رسالة، {{ d.bookings }} حجز">
+          {% if d.messages %}<span class="val">{{ d.messages }}</span>{% endif %}
+          <div class="bar" style="height: {{ (d.messages / max_daily * 130) | round(0, 'ceil') }}px"></div>
+        </div>
+        {% endfor %}
+      </div>
+      <div class="chart-x">{% for d in m30.daily %}<span>{{ d.label }}</span>{% endfor %}</div>
+    </div>
+    <div class="stat-row">
+      <div><div class="label">النهارده</div><div class="value">{{ m1.messages_handled }}</div></div>
+      <div><div class="label">حجوزات النهارده</div><div class="value">{{ m1.bookings_made }}</div></div>
+      <div><div class="label">حالات طوارئ (30 يوم)</div><div class="value">{{ m30.emergencies_flagged }}</div></div>
+      <div><div class="label">ردود طبية اتمنعت</div><div class="value">{{ m30.unsafe_replies_blocked }}</div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <h2>العيادات النهارده</h2>
+      <span class="meta">{{ WEEKDAY_AR[today.weekday()] }} {{ today.day }}/{{ today.month }}</span>
+    </div>
+    <div class="card-body flush">
+      <table>
+        <thead><tr><th>الطبيب</th><th>منتظر</th><th>وصل</th><th>خلص</th><th></th></tr></thead>
+        <tbody>
+        {% for row in per_doctor %}
+        <tr>
+          <td><b>{{ row.doctor.name }}</b><span class="sub">{{ row.doctor.specialty }} · {{ 'بالدور' if row.doctor.booking_mode == 'queue' else 'بمواعيد' }}</span></td>
+          <td>{{ row.counts.get('booked', 0) + row.counts.get('confirmed', 0) }}</td>
+          <td>{{ row.counts.get('arrived', 0) }}</td>
+          <td>{{ row.counts.get('done', 0) }}</td>
+          <td class="actions"><a class="btn sm" href="/admin/appointments?doctor_id={{ row.doctor.id }}">عرض</a></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" class="empty">مفيش أطباء مسجلين</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}
