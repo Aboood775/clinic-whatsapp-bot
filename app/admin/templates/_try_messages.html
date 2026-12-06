@@ -1,11 +1,11 @@
-{% for m in msgs %}
+{% for m in msgs -%}
 <div class="wa-msg {{ 'me' if m.direction == 'in' else 'bot' }}{{ ' alert' if m.meta and m.meta.get('emergency') }}">
-  {{- m.text | wa -}}
-  <span class="wa-time num">{{ m.created_at | local }}</span>
-  {% if m.direction == 'out' and m.meta and m.meta.get('tools') %}
+  <span class="wa-text">{{ m.text | wa }}</span>
+  {%- if m.direction == 'out' and m.meta and m.meta.get('tools') %}
   <div class="wa-tools">{% for t in m.meta.tools %}<span>{{ t.tool }}</span>{% endfor %}</div>
-  {% endif %}
+  {%- endif %}
+  <span class="wa-time num">{{ m.created_at | local }}</span>
 </div>
-{% else %}
+{% else -%}
 <div class="wa-empty">ابدأ المحادثة كأنك مريض بيبعت للعيادة على واتساب.<br>جرّب سؤال من الاقتراحات تحت.</div>
-{% endfor %}
+{%- endfor %}

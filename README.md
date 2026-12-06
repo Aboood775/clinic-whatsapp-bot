@@ -9,6 +9,23 @@ works from a small web dashboard.
 > (مواعيد محددة أو نظام الدور)، وبيبعت تذكيرات، وبيوجّه الحالات الطارئة لـ 123، ومش بيدي نصايح طبية.
 > الاستقبال بيتابع الحجوزات والدور والمحادثات من لوحة تحكم.
 
+## Screenshots
+
+**Chatting with the bot.** A patient asks about the price, books for her daughter, gets a summary with the
+price, and confirms. The small labels under each reply are the tools the model called.
+
+![Booking conversation with the bot](docs/screenshots/try-bot.png)
+
+| Reception dashboard | Today's queue for a doctor |
+|---|---|
+| ![Dashboard](docs/screenshots/dashboard.png) | ![Queue](docs/screenshots/queue.png) |
+| **Doctors, prices and weekly schedules** | **Login** |
+| ![Doctors](docs/screenshots/doctors.png) | ![Login](docs/screenshots/login.png) |
+
+The dashboard also has a light theme:
+
+![Dashboard, light theme](docs/screenshots/dashboard-light.png)
+
 ## What it does
 
 - Answers questions about doctors, prices, hours, insurance and required documents. Facts come from

@@ -1,7 +1,7 @@
 {% set who = {'patient': 'المريض', 'bot': 'الرد الآلي', 'system': 'تذكير آلي'} %}
 {% for m in msgs %}
 <div class="msg {{ 'in' if m.direction == 'in' else 'out' }} {{ m.sender if m.sender in ('staff', 'system') }}">
-  {{- m.text | wa -}}
+  <span class="msg-text">{{ m.text | wa }}</span>
   <div class="meta">
     <span>{{ (m.meta or {}).get('staff', 'الاستقبال') if m.sender == 'staff' else who.get(m.sender, m.sender) }}</span>
     <span class="num">{{ m.created_at | local }}</span>
