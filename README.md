@@ -5,8 +5,6 @@ Patients write in Egyptian Arabic or English. The bot answers from the clinic's 
 reschedules and cancels visits, sends reminders, and passes the chat to reception when needed. Reception
 works from a small web dashboard.
 
-.
-
 ## Screenshots
 
 **Chatting with the bot.** A patient asks about the price, books for her daughter, gets a summary with the
