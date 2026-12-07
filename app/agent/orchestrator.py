@@ -95,6 +95,44 @@ def _history(s: Session, conv: Conversation) -> list[dict]:
     return out
 
 
+# ------------------------------------------------------------------ booking claims
+
+_BOOKED_CLAIM = [re.compile(p) for p in (
+    r"تم (تاكيد )?(ال)?حجز", r"اتحجز(لك|لكو|لها|له)?\b", r"حجزك (اتاكد|اتسجل|تم)", r"تاكيد الحجز بنجاح",
+    r"booking (is |has been )?confirmed", r"you('| a)re (all )?booked", r"has been booked",
+)]
+
+
+def _claims_booking(text: str) -> bool:
+    n = safety.normalize(text)
+    return any(p.search(n) for p in _BOOKED_CLAIM)
+
+
+def _pending_summary(q: dict | None, lang: str) -> str:
+    """Deterministic summary shown instead of a false 'booked' message."""
+    from datetime import date as _date, time as _time
+
+    from app.services.formatting import fmt_date, fmt_time
+
+    if not q:
+        return ("معلش، الحجز لسه متأكدش 🙏 ممكن تقولّي الميعاد اللي يناسبك وأنا أبعتلك الملخص تأكده؟" if lang == "ar"
+                else "Sorry, the booking isn't confirmed yet 🙏 Which time suits you? I'll send a summary to confirm.")
+    day = fmt_date(_date.fromisoformat(q["date"]), lang)
+    if q.get("time"):
+        when = (" الساعة " if lang == "ar" else " at ") + fmt_time(_time.fromisoformat(q["time"]), lang)
+    else:
+        when = (f" - رقم الدور المتوقع {q.get('expected_queue_number')} والمعاد التقريبي {q.get('estimated_arrival')}"
+                if lang == "ar" else
+                f" - expected queue number {q.get('expected_queue_number')}, around {q.get('estimated_arrival')}")
+    age = f" ({q['age']} سنة)" if q.get("age") and lang == "ar" else (f" ({q['age']})" if q.get("age") else "")
+    if lang == "en":
+        return (f"Booking summary 📋\n👤 {q['patient_name']}{age}\n🩺 {q.get('doctor_en') or q['doctor']}\n"
+                f"📅 {day}{when}\n💵 {q['price']} EGP\n\nNot booked yet. Shall I confirm it?")
+    note = f"\n{q['price_note_ar']}" if q.get("price_note_ar") else ""
+    return (f"ملخص الحجز 📋\n👤 {q['patient_name']}{age}\n🩺 {q['doctor']} ({q['specialty']})\n"
+            f"📅 {day}{when}\n💵 {q['price']} {q.get('currency', 'جنيه')}{note}\n\nالحجز لسه متأكدش. أأكد الحجز؟")
+
+
 # ------------------------------------------------------------------ buttons
 
 def _handle_button(s: Session, conv: Conversation, payload: str, lang: str) -> str | None:
@@ -260,6 +298,11 @@ def _run_agent(s: Session, conv: Conversation, text: str, lang: str, notifier: N
             "resolved_by": "human" if ctx.handoff_requested else "bot"}
     # WhatsApp bold is *text*; models often write markdown **text**.
     final = re.sub(r"\*\*(.+?)\*\*", r"*\1*", final)
+    # Never let the patient believe they are booked when no booking was made in this turn.
+    if _claims_booking(final) and not ({"booked", "rescheduled"} & set(ctx.events)):
+        log.warning("model claimed a booking that was not made", extra={"event": "false_booking_claim"})
+        meta["false_booking_claim"] = final[:300]
+        final = _pending_summary(ctx.last_quote, lang)
     # 7) output guard - no dosing / prescribing ever leaves the bot
     if safety.unsafe_medical_output(final):
         log.warning("unsafe medical output blocked", extra={"event": "guard_block"})

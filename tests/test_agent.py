@@ -235,3 +235,30 @@ def test_summary_and_confirmation_cannot_happen_in_the_same_message(fake, db):
 def test_markdown_bold_is_converted_to_whatsapp_bold(fake):
     script(fake, LLMResponse(text="الميعاد **5:30 م**"))
     assert send("ميعاد")[0].text == "الميعاد *5:30 م*"
+
+
+def test_bot_cannot_claim_a_booking_that_was_not_made(fake, db):
+    peds = doctor(db, "pediatrics")
+    args = dict(patient_name="ليلى", age=5, doctor_id=peds.id, date=TUE.isoformat(), time="16:00",
+                visit_type="new")
+    # quote + premature confirm (refused by the tool layer) + the model says it is booked anyway
+    script(fake, LLMResponse(tool_calls=[tool("book_appointment", **args, confirmed=False)]),
+           LLMResponse(tool_calls=[tool("book_appointment", **args, confirmed=True)]),
+           LLMResponse(text="تم تأكيد الحجز بنجاح ✅ نورتونا"))
+    out = send("احجزلي لليلى التلات 4")[0].text
+    assert db.scalar(select(Appointment)) is None
+    assert "تم تأكيد" not in out
+    assert "أأكد الحجز؟" in out and "300" in out and "4:00 م" in out
+
+
+def test_real_booking_confirmation_is_left_alone(fake, db):
+    peds = doctor(db, "pediatrics")
+    args = dict(patient_name="ليلى", age=5, doctor_id=peds.id, date=TUE.isoformat(), time="16:00",
+                visit_type="new")
+    script(fake, LLMResponse(tool_calls=[tool("book_appointment", **args, confirmed=False)]),
+           LLMResponse(text="ملخص... أأكد؟"))
+    send("احجزلي لليلى التلات 4")
+    db.commit()
+    script(fake, LLMResponse(tool_calls=[tool("book_appointment", **args, confirmed=True)]),
+           LLMResponse(text="تم تأكيد الحجز بنجاح ✅"))
+    assert send("أكد")[0].text == "تم تأكيد الحجز بنجاح ✅"

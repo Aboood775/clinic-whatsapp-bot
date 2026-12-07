@@ -65,6 +65,22 @@ def render(request: Request, name: str, **ctx) -> HTMLResponse:
     ctx.setdefault("user", request.session.get("user"))
     ctx["csrf"] = csrf_token(request)
     ctx["open_handoffs"] = ctx.get("open_handoffs")
+    if ctx["user"]:  # header chips + notification bell
+        from app.config import get_settings
+        from app.db.session import get_engine
+
+        # Plain read on a raw DBAPI connection: no ORM session, so it never waits on the
+        # request's own transaction (SQLite takes a write lock at BEGIN IMMEDIATE).
+        raw = get_engine().raw_connection()
+        try:
+            cur = raw.cursor()
+            cur.execute("SELECT COUNT(DISTINCT conversation_id) FROM handoffs WHERE status = 'open'")
+            ctx["alert_count"] = cur.fetchone()[0] or 0
+            cur.close()
+        finally:
+            raw.close()
+        ctx["llm_name"] = {"anthropic": "Claude", "openai": "OpenAI", "groq": "Groq", "gemini": "Gemini",
+                           "fake": "تجريبي"}.get(get_settings().llm_provider, "")
     return templates.TemplateResponse(request, name, ctx)
 
 

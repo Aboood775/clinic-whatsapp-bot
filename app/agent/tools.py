@@ -38,6 +38,7 @@ class ToolContext:
     handoff_requested: bool = False
     emergency_flagged: bool = False
     quoted_this_turn: bool = False  # a booking summary was produced while handling this message
+    last_quote: dict | None = None  # that summary, used if the model claims a booking that didn't happen
     events: list[str] = field(default_factory=list)
 
     @property
@@ -195,22 +196,24 @@ def t_book(ctx: ToolContext, patient_name: str, age: int, doctor_id: int, date: 
                           doctor_id=doctor_id, day=date, start=args["time"] or None, visit_type=visit_type)
         ctx.conversation.pending_booking = {**key, "age": age, "at": now_local().isoformat()}
         ctx.quoted_this_turn = True
+        ctx.last_quote = q
         return _ok(stage="needs_patient_confirmation", summary=q,
-                   instruction="Send this summary to the patient and ask them to confirm.")
+                   instruction="NOT booked yet. Send this summary to the patient and ask them to confirm.")
 
     if ctx.quoted_this_turn:
         # The patient must SEE the summary (with the price) and answer in a later message.
         raise ConfirmationRequired(
-            "لازم المريض يشوف ملخص الحجز والسعر ويرد عليه الأول",
-            "Do not confirm in the same turn as the summary. Send the summary with the price to the "
-            "patient now and wait for their reply before calling confirmed=true",
+            "الحجز لسه متعملش. لازم المريض يشوف ملخص الحجز والسعر ويرد عليه الأول",
+            "The booking was NOT made. Do not tell the patient it is booked. Send the summary with the "
+            "price now and wait for their reply before calling confirmed=true",
             code="confirmation_required")
     pending = ctx.conversation.pending_booking or {}
     fresh =pending.get("at") and now_local() - datetime.fromisoformat(pending["at"]) < timedelta(minutes=PENDING_TTL_MIN)
     if not fresh or {k: pending.get(k) for k in key} != key:
         raise ConfirmationRequired(
-            "لازم الأول نبعت ملخص الحجز للمريض ويوافق عليه", "Send the summary (confirmed=false) and get the "
-            "patient's explicit approval before confirming", code="confirmation_required")
+            "الحجز لسه متعملش. لازم الأول نبعت ملخص الحجز للمريض ويوافق عليه",
+            "The booking was NOT made. Send the summary (confirmed=false) and get the patient's explicit "
+            "approval before confirming", code="confirmation_required")
     appt = booking.book(ctx.session, owner_phone=ctx.phone, patient_name=patient_name, age=age,
                         doctor_id=doctor_id, day=date, start=args["time"] or None, visit_type=visit_type,
                         channel=ctx.channel)

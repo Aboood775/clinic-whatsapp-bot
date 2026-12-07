@@ -7,8 +7,9 @@ works from a small web dashboard.
 
 ## Screenshots
 
-**Chatting with the bot.** A patient asks about the price, books for her daughter, gets a summary with the
-price, and confirms. The small labels under each reply are the tools the model called.
+**Chatting with the bot.** A patient asks about the price and books for her daughter. 7 PM is taken, so the
+bot offers free times; she picks one, gets a summary with the price, and only then confirms. The small labels
+under each reply are the tools the model called.
 
 ![Booking conversation with the bot](docs/screenshots/try-bot.png)
 
@@ -17,10 +18,6 @@ price, and confirms. The small labels under each reply are the tools the model c
 | ![Dashboard](docs/screenshots/dashboard.png) | ![Queue](docs/screenshots/queue.png) |
 | **Doctors, prices and weekly schedules** | **Login** |
 | ![Doctors](docs/screenshots/doctors.png) | ![Login](docs/screenshots/login.png) |
-
-The dashboard also has a light theme:
-
-![Dashboard, light theme](docs/screenshots/dashboard-light.png)
 
 ## What it does
 
@@ -102,7 +99,7 @@ config/clinic.yaml        ← the whole clinic in one file (doctors, schedules, 
 knowledge_base/*.md       ← Arabic FAQ / policies (editable from the dashboard)
 migrations/               ← Alembic
 scripts/                  seed · ingest_kb · chat_cli · telegram_polling · demo_transcript
-tests/                    135 tests
+tests/                    137 tests
 docs/transcript_ar.md     sample Arabic conversation (generated)
 ```
 
@@ -229,7 +226,7 @@ Secrets and infrastructure settings go in `.env` (see `.env.example`). `LLM_PROV
 | Emergencies go to 123 | pattern matching on normalised Arabic (diacritics, letter variants, stretched words like "الحقوووني") and English, before the LLM; staff get an alert |
 | No made-up prices or policies | prices only come from `services/pricing.py`, facts only from tools; if search finds nothing, the model is told to offer reception |
 | Privacy | the phone number is added to tool calls on the server; extra tool arguments are dropped; someone else's booking id gets the same "not found" as an id that doesn't exist |
-| Book only after the patient confirms | `book_appointment(confirmed=true)` has to match a summary sent in the last 30 minutes |
+| Book only after the patient confirms | `book_appointment(confirmed=true)` has to match a summary sent in an earlier message (within 30 minutes); if the model still says "booked" when nothing was booked, the reply is replaced with the real summary |
 | Bot stays quiet during handoff | when a conversation is in `human` state the pipeline stops before the LLM |
 
 ## Dashboard
